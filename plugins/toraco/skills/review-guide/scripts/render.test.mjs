@@ -18,7 +18,7 @@ const spec = {
   must: [{ path: 'src/usecase/index.ts', note: '本体' }],
   skim: [{ path: 'src/routes/admin/hotel/user/handlers.ts', note: '新しいハンドラ' }],
   tests: [{ path: 'src/usecase/index.test.ts' }],
-  docs: [{ path: 'docs/spec.md' }],
+  docs: [{ path: 'docs/spec.md', note: '認可の単位を仕様に書き足した' }],
   skip: [{ path: 'src/routes/admin/user/handlers.ts', note: '削除。置き換え済み' }],
 }
 
@@ -47,12 +47,20 @@ test('仕分け漏れ・重複・未知のパス・説明の欠落を検出す�
   assert.match(errors, /仕分けられていないファイルがあります: docs\/spec\.md/)
 })
 
-test('必ず見るパスは、Viewed を付ける区分（見なくてよい・流し読み）に入れられない', () => {
+test('必ず見るパスは、Viewed を付ける区分（見なくてよい・流し読み・ドキュメント）に入れられない', () => {
   const withMigration = [...files, file('prisma/migrations/1/migration.sql')]
   const bad = { ...spec, skip: [...spec.skip, { path: 'prisma/migrations/1/migration.sql', note: '小さい' }] }
   assert.match(validate(bad, withMigration).join('\n'), /skip: 必ず見るパスなので/)
   const badSkim = { ...spec, skim: [...spec.skim, { path: 'prisma/migrations/1/migration.sql', note: '小さい' }] }
   assert.match(validate(badSkim, withMigration).join('\n'), /skim: 必ず見るパスなので/)
+  const withWorkflowDoc = [...files, file('.github/README.md')]
+  const badDocs = { ...spec, docs: [...spec.docs, { path: '.github/README.md', note: 'CI の説明' }] }
+  assert.match(validate(badDocs, withWorkflowDoc).join('\n'), /docs: 必ず見るパスなので/)
+})
+
+test('ドキュメントにも説明（note）が要る（Viewed の一覧に出るため）', () => {
+  const noNote = { ...spec, docs: [{ path: 'docs/spec.md' }] }
+  assert.match(validate(noNote, files).join('\n'), /docs: 説明（note）がありません: docs\/spec\.md/)
 })
 
 test('確かめることと概要が無ければ通さない', () => {
@@ -125,8 +133,9 @@ test('ページが無いときのコメントは、確かめることをすべ�
   assert.match(body, /- 根拠の差分: \[`usecase\/index\.ts` 差分\]\(https:\/\/github\.com\/o\/r\/pull\/12\/files#diff-[0-9a-f]{64}R?\d*\)\n/)
   assert.doesNotMatch(body, /```/)
   assert.doesNotMatch(body, /レビューページ/)
-  assert.match(body, /### Viewed を付けるファイル（2 件）/)
-  assert.deepEqual(parseMarker(body), { head: 'abcdef0', paths: ['src/routes/admin/user/handlers.ts', 'src/routes/admin/hotel/user/handlers.ts'] })
+  assert.match(body, /### Viewed を付けるファイル（3 件）/)
+  assert.match(body, /- ドキュメント: `docs\/spec\.md`（\+3 −1）: 認可の単位を仕様に書き足した/)
+  assert.deepEqual(parseMarker(body), { head: 'abcdef0', paths: ['src/routes/admin/user/handlers.ts', 'src/routes/admin/hotel/user/handlers.ts', 'docs/spec.md'] })
 })
 
 test('ページがあるときのコメントは、上位 3 件とページへのリンクにする', () => {
@@ -156,7 +165,7 @@ test('ページのデータは、リンク・区分・Viewed を解決し、HTML
   const data = buildPageData(s2, files, { ...pr, title: ':sparkles: 認可を変える', head: { sha: 'abcdef0123456789', ref: 'feat' } }, { repo: 'o/r', generatedAt: 't' })
   assert.equal(data.title, '認可を変える')
   assert.equal(data.files.find((f) => f.path === 'src/usecase/index.ts').section, 'must')
-  assert.deepEqual(data.files.filter((f) => f.viewed).map((f) => f.path), ['src/routes/admin/user/handlers.ts', 'src/routes/admin/hotel/user/handlers.ts'])
+  assert.deepEqual(data.files.filter((f) => f.viewed).map((f) => f.path), ['src/routes/admin/user/handlers.ts', 'src/routes/admin/hotel/user/handlers.ts', 'docs/spec.md'])
   assert.equal(data.cards[0].excerpts[0].lines, undefined) // 差分そのものは載せない
   assert.match(data.cards[0].excerpts[0].link, /\/pull\/12\/files#diff-/)
   const html = renderPage(data, '<title>__PAGE_TITLE__</title><script type="application/json">/*__REVIEW_DATA__*/null</script>')
