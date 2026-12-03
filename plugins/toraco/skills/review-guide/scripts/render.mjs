@@ -15,8 +15,9 @@
 //     PR に投稿するコメントの本文を標準出力に出す。page-url を渡すと、ページへのリンクを入れて
 //     コメントを要約にする。渡さなければ、確かめることをすべてコメントに入れる
 //
-// Viewed を付けるのは「見なくてよい（skip）」と「流し読み（skim）」。どちらも、ガイドの説明で
-// 何をしているかが分かり、差分を開かなくてよいファイル。
+// Viewed を付けるのは「見なくてよい（skip）」「流し読み（skim）」「ドキュメント（docs）」。どれも、
+// ガイドの説明で何をしているかが分かり、差分を開かなくてよいファイル。ドキュメントの変更点は、
+// ガイドの概要・確かめること・要件に書かれるので、差分を開き直さなくてよい。
 //
 // files.json は `GET /repos/{owner}/{repo}/pulls/{n}/files` の全ページをつないだ配列、
 // pr.json は `GET /repos/{owner}/{repo}/pulls/{n}` の結果。
@@ -39,7 +40,7 @@ export const CARD_KINDS = {
 }
 export const REQUIREMENT_STATUS = { ok: '対応あり', partial: '一部', missing: 'テストなし' }
 /** Viewed を付ける区分。ガイドを読めば、差分を開かなくてよいもの。 */
-export const VIEWED_SECTIONS = ['skip', 'skim']
+export const VIEWED_SECTIONS = ['skip', 'skim', 'docs']
 const MAX_CARDS = 7
 const EXCERPT_LINES = 40
 const COMMENT_CARDS_WITH_PAGE = 3
@@ -159,7 +160,7 @@ export function validate(spec, files, { neverSkip = DEFAULT_NEVER_SKIP } = {}) {
       if (!known.has(entry.path)) errors.push(`${section}: PR の変更ファイルに無いパスです: ${entry.path}`)
       if (seen.has(entry.path)) errors.push(`${entry.path} が ${seen.get(entry.path)} と ${section} の両方にあります`)
       seen.set(entry.path, section)
-      const needsNote = section === 'must' || section === 'skim' || section === 'skip'
+      const needsNote = section !== 'tests'
       if (needsNote && !entry.note?.trim()) errors.push(`${section}: 説明（note）がありません: ${entry.path}`)
       if (VIEWED_SECTIONS.includes(section)) {
         const f = known.get(entry.path)
