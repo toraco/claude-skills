@@ -1,5 +1,8 @@
 # toraco claude-skills
 
+> **このリポジトリは archive しました（2026-12-09）。** skill は private の [toraco/dotclaude](https://github.com/toraco/dotclaude) の `plugins/toraco` に移転しました（claude.ai の Plugins と、ローカルの `claude plugin marketplace add toraco/dotclaude` で使えます）。
+> このリポジトリの内容は、移転時点（commit `bed7f6d`）のまま更新されません。
+
 toraco の共有 Claude Code skills を plugin marketplace として公開しているリポジトリ。
 
 ローカルの Claude Code だけでなく、**Claude Code Web / Cowork のクラウドセッションからも使えるようにする**ために public にしてある。クラウドセッションの GitHub アクセスは専用プロキシ経由で、セッションにアタッチされたリポジトリにしか到達できないため、private リポジトリを marketplace にするとクラウドから clone できない。
